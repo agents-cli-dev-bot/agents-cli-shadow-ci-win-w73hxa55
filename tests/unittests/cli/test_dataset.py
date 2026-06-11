@@ -364,7 +364,7 @@ class TestRegionResolution:
         result = runner.invoke(main, ["eval", "dataset", "synthesize"])
         assert result.exit_code == 0
 
-        script_env = _get_script_env(mock_run)
+        script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "global"
 
     @patch("google.agents.cli.eval.cmd_dataset.require_agent_directory")
@@ -384,7 +384,7 @@ class TestRegionResolution:
             ["eval", "dataset", "synthesize", "--region", "us-west1"],
         )
         assert result.exit_code == 0
-        script_env = _get_script_env(mock_run)
+        script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_LOCATION"] == "us-west1"
 
 
@@ -414,7 +414,7 @@ class TestProjectOverride:
             ],
         )
         assert result.exit_code == 0
-        script_env = _get_script_env(mock_run)
+        script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "override-proj"
 
     @patch("google.agents.cli.eval.cmd_dataset.resolve_gcp_project", return_value=None)
@@ -443,5 +443,5 @@ class TestProjectOverride:
             ],
         )
         assert result.exit_code == 0
-        script_env = _get_script_env(mock_run)
+        script_env = mock_run.call_args_list[-1].kwargs.get("env") or {}
         assert script_env["GOOGLE_CLOUD_PROJECT"] == "override-proj"

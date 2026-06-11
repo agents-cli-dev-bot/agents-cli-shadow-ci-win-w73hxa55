@@ -271,7 +271,6 @@ def chdir_project_root(dir: Path | None = None) -> None:
             "  Run this command from your project root, or create a project first:\n"
             "    agents-cli create my-agent"
         )
-    click.echo(f"Using project root directory: {root}")
     os.chdir(root)
 
 

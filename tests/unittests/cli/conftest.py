@@ -59,7 +59,10 @@ def configure_pyfakefs(request):
 
         for path in search_paths:
             if os.path.exists(path):
-                fs.add_real_directory(path, read_only=True)
+                try:
+                    fs.add_real_directory(path, read_only=True)
+                except Exception:
+                    pass
 
 
 @pytest.fixture(autouse=True)
@@ -110,6 +113,27 @@ def mock_preflight_checks():
 
 
 @pytest.fixture(autouse=True)
+def block_network():
+    """Global fixture to block all network calls during unit tests.
+
+    Allows localhost (127.0.0.1) for tests that use local servers.
+    Any attempt to connect elsewhere will raise a RuntimeError.
+    """
+
+    def guarded_connect(address):
+        host = address[0]
+        if host not in ("localhost", "127.0.0.1", "::1"):
+            raise RuntimeError(
+                f"Real network call to {host} blocked in unit tests. "
+                "Please mock the network interaction."
+            )
+        return None
+
+    with patch("socket.socket.connect", side_effect=guarded_connect):
+        yield
+
+
+@pytest.fixture(autouse=True)
 def setup_env(monkeypatch):
     """Ensure a consistent, platform-independent environment for tests.
 
@@ -117,10 +141,14 @@ def setup_env(monkeypatch):
     each test, ensuring they are automatically reverted afterward.
 
     Why these variables are set:
+    - GOOGLE_CLOUD_PROJECT="test-project": Mask real GCP project to avoid accidental real cloud calls.
+    - GOOGLE_CLOUD_LOCATION="us-central1": Mask real GCP location.
     - TERM="dumb" / NO_COLOR="1": Disable Rich colored and styled console output.
       Colored output contains ANSI escape codes (e.g., \x1b[31m) which vary by
       platform and make output text assertions (e.g., checking if an error message
       is printed) highly brittle and prone to cross-platform failures.
     """
+    monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "test-project")
+    monkeypatch.setenv("GOOGLE_CLOUD_LOCATION", "us-central1")
     monkeypatch.setenv("TERM", "dumb")
     monkeypatch.setenv("NO_COLOR", "1")
